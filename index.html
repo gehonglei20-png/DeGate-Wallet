@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Wallet - 加密钱包</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#8b5cf6',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        dark: {
+                            100: '#374151',
+                            200: '#1f2937',
+                            300: '#111827',
+                            400: '#0f172a',
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.3s ease-out',
+                        'fade-out': 'fadeOut 0.3s ease-out',
+                        'slide-up': 'slideUp 0.3s ease-out',
+                        'slide-down': 'slideDown 0.3s ease-out',
+                        'scale-in': 'scaleIn 0.3s ease-out',
+                        'pulse-glow': 'pulseGlow 2s infinite',
+                        'scan': 'scan 2s infinite',
+                        'count-up': 'countUp 1.5s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' }
+                        },
+                        fadeOut: {
+                            '0%': { opacity: '1' },
+                            '100%': { opacity: '0' }
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        },
+                        slideDown: {
+                            '0%': { opacity: '0', transform: 'translateY(-20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        },
+                        scaleIn: {
+                            '0%': { opacity: '0', transform: 'scale(0.9)' },
+                            '100%': { opacity: '1', transform: 'scale(1)' }
+                        },
+                        pulseGlow: {
+                            '0%, 100%': { boxShadow: '0 0 20px rgba(59, 130, 246, 0.3)' },
+                            '50%': { boxShadow: '0 0 40px rgba(59, 130, 246, 0.6)' }
+                        },
+                        scan: {
+                            '0%': { transform: 'translateY(-100%)' },
+                            '100%': { transform: 'translateY(100%)' }
+                        },
+                        countUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .glass {
+                background: rgba(255, 255, 255, 0.05);
+                backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+            }
+            .glass-strong {
+                background: rgba(255, 255, 255, 0.1);
+                backdrop-filter: blur(20px);
+                border: 1px solid rgba(255, 255, 255, 0.15);
+            }
+            .gradient-blue {
+                background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            }
+            .gradient-card {
+                background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(139, 92, 246, 0.2) 100%);
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            }
+            .btn-active:active {
+                transform: scale(0.95);
+            }
+            .card-hover {
+                transition: all 0.2s ease;
+            }
+            .card-hover:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 10px 40px rgba(59, 130, 246, 0.2);
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+            .star-active {
+                animation: starPop 0.3s ease-out;
+            }
+            @keyframes starPop {
+                0% { transform: scale(1); }
+                50% { transform: scale(1.3); }
+                100% { transform: scale(1); }
+            }
+            
+            /* 3D 立体渐变图标样式 */
+            .coin-icon {
+                position: relative;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: bold;
+                font-size: 12px;
+                color: white;
+                text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+                box-shadow: 
+                    0 4px 8px rgba(0,0,0,0.3),
+                    0 1px 3px rgba(0,0,0,0.2),
+                    inset 0 1px 0 rgba(255,255,255,0.3),
+                    inset 0 -2px 4px rgba(0,0,0,0.2);
+                transform-style: preserve-3d;
+                transition: transform 0.2s ease;
+            }
+            
+            .coin-icon:hover {
+                transform: translateY(-2px) scale(1.05);
+            }
+            
+            .coin-icon::before {
+                content: '';
+                position: absolute;
+                top: 8%;
+                left: 15%;
+                width: 40%;
+                height: 20%;
+                background: linear-gradient(180deg, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0) 100%);
+                border-radius: 50%;
+                transform: rotate(-30deg);
+            }
+            
+            /* 币种特定渐变 */
+            .coin-btc {
+                background: linear-gradient(135deg, #F7931A 0%, #FFB800 50%, #F7931A 100%);
+            }
+            
+            .coin-eth {
+                background: linear-gradient(135deg, #627EEA 0%, #8A9CFF 50%, #627EEA 100%);
+            }
+            
+            .coin-bnb {
+                background: linear-gradient(135deg, #F3BA2F 0%, #FFD93D 50%, #F3BA2F 100%);
+            }
+            
+            .coin-sol {
+                background: linear-gradient(135deg, #00FFA3 0%, #14F195 50%, #00FFA3 100%);
+            }
+            
+            .coin-pendle {
+                background: linear-gradient(135deg, #00C2FF 0%, #66D9FF 50%, #00C2FF 100%);
+            }
+            
+            .coin-doge {
+                background: linear-gradient(135deg, #C2A633 0%, #E8D569 50%, #C2A633 100%);
+            }
+            
+            .coin-usdt, .coin-usdc {
+                background: linear-gradient(135deg, #26A17B 0%, #4CD4A0 50%, #26A17B 100%);
+            }
+            
+            .coin-xrp {
+                background: linear-gradient(135deg, #23292F 0%, #4A5A6B 50%, #23292F 100%);
+            }
+            
+            .coin-ada {
+                background: linear-gradient(135deg, #0033AD 0%, #3366CC 50%, #0033AD 100%);
+            }
+            
+            .coin-avax {
+                background: linear-gradient(135deg, #E84142 0%, #FF6B6B 50%, #E84142 100%);
+            }
+            
+            .coin-dot {
+                background: linear-gradient(135deg, #E6007A 0%, #FF3399 50%, #E6007A 100%);
+            }
+            
+            .coin-matic {
+                background: linear-gradient(135deg, #8247E5 0%, #A66BFF 50%, #8247E5 100%);
+            }
+            
+            .coin-link {
+                background: linear-gradient(135deg, #2A5ADA 0%, #5A8AFF 50%, #2A5ADA 100%);
+            }
+            
+            .coin-default {
+                background: linear-gradient(135deg, #666666 0%, #999999 50%, #666666 100%);
+            }
+        }
+    </style>
+</head>
+<body class="bg-dark-400 text-white min-h-screen font-sans">
+    <div id="app" class="max-w-md mx-auto relative min-h-screen pb-20">
+        <!-- 页面容器 -->
+        <div id="page-container" class="relative">
+            <!-- 资产页面 -->
+            <div id="page-assets" class="page px-4 py-3 animate-fade-in">
+                <!-- 顶部地址 -->
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2 glass rounded-full px-3 py-2 cursor-pointer btn-active" onclick="copyAddress()">
+                        <i class="fas fa-wallet text-primary text-sm"></i>
+                        <span class="text-sm text-gray-300" id="wallet-address">0x7a23...4a3b</span>
+                        <i class="fas fa-copy text-gray-400 text-xs"></i>
+                    </div>
+                    <button class="w-10 h-10 glass rounded-full flex items-center justify-center btn-active" onclick="showNotifications()">
+                        <i class="fas fa-bell text-gray-300"></i>
+                    </button>
+                </div>
+
+                <!-- 总资产卡片 -->
+                <div class="gradient-blue rounded-2xl p-5 mb-4 relative overflow-hidden animate-pulse-glow">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-3xl"></div>
+                    <div class="absolute bottom-0 left-0 w-24 h-24 bg-primary/30 rounded-full blur-2xl"></div>
+                    <div class="relative z-10">
+                        <p class="text-gray-200 text-sm mb-1">总资产估值</p>
+                        <h1 class="text-3xl font-bold text-shadow mb-1" id="total-balance">$0.00</h1>
+                        <p class="text-success text-sm flex items-center gap-1">
+                            <i class="fas fa-arrow-up"></i>
+                            <span>+2.34% ($196.45) 今日</span>
+                        </p>
+                    </div>
+                    <div class="flex gap-3 mt-4">
+                        <button class="flex-1 h-12 glass-strong rounded-xl flex items-center justify-center gap-2 btn-active font-medium" onclick="openReceiveModal()">
+                            <i class="fas fa-arrow-down"></i>
+                            接收
+                        </button>
+                        <button class="flex-1 h-12 glass-strong rounded-xl flex items-center justify-center gap-2 btn-active font-medium" onclick="openSendModal()">
+                            <i class="fas fa-arrow-up"></i>
+                            发送
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 搜索和筛选 -->
+                <div class="flex gap-3 mb-4">
+                    <div class="flex-1 relative">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="asset-search" placeholder="搜索币种..." 
+                            class="w-full h-12 glass rounded-xl pl-10 pr-4 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                            oninput="filterAssets()">
+                    </div>
+                </div>
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="hide-small" class="w-4 h-4 accent-primary" onchange="filterAssets()">
+                            <span class="text-sm text-gray-400">隐藏小额</span>
+                        </label>
+                    </div>
+                    <select id="sort-select" class="glass rounded-lg px-3 py-2 text-sm bg-transparent focus:outline-none" onchange="sortAssets()">
+                        <option value="value">按市值</option>
+                        <option value="name">按名称</option>
+                        <option value="change">按涨跌</option>
+                    </select>
+                </div>
+
+                <!-- 资产列表 -->
+                <div id="asset-list" class="space-y-3">
+                    <!-- 动态生成 -->
+                </div>
+
+                <!-- 市场行情 -->
+                <div class="mt-6">
+                    <h3 class="font-semibold mb-3">市场行情</h3>
+                    <div class="flex gap-3 overflow-x-auto scrollbar-hide pb-2" id="market-ticker">
+                        <!-- 动态生成 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 行情页面 -->
+            <div id="page-market" class="page px-4 py-3 hidden">
+                <h2 class="text-xl font-bold mb-4">行情</h2>
+                <div class="flex gap-3 overflow-x-auto scrollbar-hide pb-4 mb-4" id="market-header">
+                    <!-- 动态生成 -->
+                </div>
+                <div class="space-y-3" id="market-list">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+
+            <!-- 工具页面 -->
+            <div id="page-tools" class="page px-4 py-3 hidden">
+                <h2 class="text-xl font-bold mb-4">工具箱</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <button class="glass rounded-xl p-4 text-left card-hover btn-active" onclick="openTool('gas')">
+                        <div class="w-10 h-10 gradient-blue rounded-lg flex items-center justify-center mb-3">
+                            <i class="fas fa-gas-pump text-white"></i>
+                        </div>
+                        <h4 class="font-medium mb-1">Gas价格</h4>
+                        <p class="text-xs text-gray-400">慢/标准/快三档</p>
+                    </button>
+                    <button class="glass rounded-xl p-4 text-left card-hover btn-active" onclick="openTool('explorer')">
+                        <div class="w-10 h-10 gradient-blue rounded-lg flex items-center justify-center mb-3">
+                            <i class="fas fa-globe text-white"></i>
+                        </div>
+                        <h4 class="font-medium mb-1">区块浏览器</h4>
+                        <p class="text-xs text-gray-400">跳转到Etherscan</p>
+                    </button>
+                    <button class="glass rounded-xl p-4 text-left card-hover btn-active" onclick="openTool('swap')">
+                        <div class="w-10 h-10 gradient-blue rounded-lg flex items-center justify-center mb-3">
+                            <i class="fas fa-exchange-alt text-white"></i>
+                        </div>
+                        <h4 class="font-medium mb-1">兑换模拟</h4>
+                        <p class="text-xs text-gray-400">币种兑换计算</p>
+                    </button>
+                    <button class="glass rounded-xl p-4 text-left card-hover btn-active" onclick="openTool('qrcode')">
+                        <div class="w-10 h-10 gradient-blue rounded-lg flex items-center justify-center mb-3">
+                            <i class="fas fa-qrcode text-white"></i>
+                        </div>
+                        <h4 class="font-medium mb-1">收款码生成</h4>
+                        <p class="text-xs text-gray-400">带金额收款码</p>
+                    </button>
+                    <button class="glass rounded-xl p-4 text-left card-hover btn-active" onclick="openTool('verify')">
+                        <div class="w-10 h-10 gradient-blue rounded-lg flex items-center justify-center mb-3">
+                            <i class="fas fa-check-circle text-white"></i>
+                        </div>
+                        <h4 class="font-medium mb-1">地址验证</h4>
+                        <p class="text-xs text-gray-400">地址有效性检查</p>
+                    </button>
+                    <button class="glass rounded-xl p-4 text-left card-hover btn-active" onclick="openTool('converter')">
+                        <div class="w-10 h-10 gradient-blue rounded-lg flex items-center justify-center mb-3">
+                            <i class="fas fa-random text-white"></i>
+                        </div>
+                        <h4 class="font-medium mb-1">单位转换</h4>
+                        <p class="text-xs text-gray-400">ETH/Gwei/Wei/CNY</p>
+                    </button>
+                    <button class="glass rounded-xl p-4 text-left card-hover btn-active" onclick="openTool('fee')">
+                        <div class="w-10 h-10 gradient-blue rounded-lg flex items-center justify-center mb-3">
+                            <i class="fas fa-calculator text-white"></i>
+                        </div>
+                        <h4 class="font-medium mb-1">手续费计算</h4>
+                        <p class="text-xs text-gray-400">交易手续费预估</p>
+                    </button>
+                    <button class="glass rounded-xl p-4 text-left card-hover btn-active" onclick="openTool('generator')">
+                        <div class="w-10 h-10 gradient-blue rounded-lg flex items-center justify-center mb-3">
+                            <i class="fas fa-key text-white"></i>
+                        </div>
+                        <h4 class="font-medium mb-1">密钥生成器</h4>
+                        <p class="text-xs text-gray-400">私钥/助记词生成</p>
+                    </button>
+                    <button class="glass rounded-xl p-4 text-left card-hover btn-active" onclick="openTool('batch')">
+                        <div class="w-10 h-10 gradient-blue rounded-lg flex items-center justify-center mb-3">
+                            <i class="fas fa-layer-group text-white"></i>
+                        </div>
+                        <h4 class="font-medium mb-1">批量地址</h4>
+                        <p class="text-xs text-gray-400">1-100个地址生成</p>
+                    </button>
+                    <button class="glass rounded-xl p-4 text-left card-hover btn-active" onclick="openTool('signature')">
+                        <div class="w-10 h-10 gradient-blue rounded-lg flex items-center justify-center mb-3">
+                            <i class="fas fa-signature text-white"></i>
+                        </div>
+                        <h4 class="font-medium mb-1">签名验证</h4>
+                        <p class="text-xs text-gray-400">消息签名验证</p>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 我的页面 -->
+            <div id="page-profile" class="page px-4 py-3 hidden">
+                <h2 class="text-xl font-bold mb-4">我的</h2>
+                
+                <!-- 钱包信息 -->
+                <div class="glass rounded-2xl p-4 mb-4">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-14 h-14 gradient-blue rounded-full flex items-center justify-center">
+                            <i class="fas fa-wallet text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold" id="wallet-name">主钱包</h3>
+                            <p class="text-sm text-gray-400">已备份 · 正常</p>
+                        </div>
+                        <button class="ml-auto text-primary btn-active" onclick="editWalletName()">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 功能菜单 -->
+                <div class="space-y-2">
+                    <button class="w-full glass rounded-xl p-4 flex items-center gap-3 btn-active" onclick="navigateTo('security')">
+                        <div class="w-10 h-10 bg-success/20 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-shield-alt text-success"></i>
+                        </div>
+                        <span class="flex-1 text-left">安全中心</span>
+                        <i class="fas fa-chevron-right text-gray-400"></i>
+                    </button>
+                    <button class="w-full glass rounded-xl p-4 flex items-center gap-3 btn-active" onclick="navigateTo('wallet-manage')">
+                        <div class="w-10 h-10 bg-primary/20 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-cog text-primary"></i>
+                        </div>
+                        <span class="flex-1 text-left">钱包管理</span>
+                        <i class="fas fa-chevron-right text-gray-400"></i>
+                    </button>
+                    <button class="w-full glass rounded-xl p-4 flex items-center gap-3 btn-active" onclick="navigateTo('backup')">
+                        <div class="w-10 h-10 bg-warning/20 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-save text-yellow-500"></i>
+                        </div>
+                        <span class="flex-1 text-left">钱包备份</span>
+                        <i class="fas fa-chevron-right text-gray-400"></i>
+                    </button>
+                    <button class="w-full glass rounded-xl p-4 flex items-center gap-3 btn-active" onclick="navigateTo('addressbook')">
+                        <div class="w-10 h-10 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-address-book text-purple-500"></i>
+                        </div>
+                        <span class="flex-1 text-left">地址簿</span>
+                        <i class="fas fa-chevron-right text-gray-400"></i>
+                    </button>
+                    <button class="w-full glass rounded-xl p-4 flex items-center gap-3 btn-active" onclick="navigateTo('nft')">
+                        <div class="w-10 h-10 bg-pink-500/20 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-image text-pink-500"></i>
+                        </div>
+                        <span class="flex-1 text-left">我的NFT</span>
+                        <i class="fas fa-chevron-right text-gray-400"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 币种详情页 -->
+            <div id="page-coin-detail" class="page px-4 py-3 hidden">
+                <div class="flex items-center gap-3 mb-4">
+                    <button class="w-10 h-10 glass rounded-full flex items-center justify-center btn-active" onclick="goBack()">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <h2 class="text-xl font-bold" id="detail-title">币种详情</h2>
+                </div>
+                <div id="coin-detail-content">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+
+            <!-- 交易记录页 -->
+            <div id="page-transactions" class="page px-4 py-3 hidden">
+                <div class="flex items-center gap-3 mb-4">
+                    <button class="w-10 h-10 glass rounded-full flex items-center justify-center btn-active" onclick="goBack()">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <h2 class="text-xl font-bold">交易记录</h2>
+                </div>
+                <div id="all-transactions" class="space-y-2">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+
+            <!-- 安全中心页 -->
+            <div id="page-security" class="page px-4 py-3 hidden">
+                <div class="flex items-center gap-3 mb-4">
+                    <button class="w-10 h-10 glass rounded-full flex items-center justify-center btn-active" onclick="goBack()">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <h2 class="text-xl font-bold">安全中心</h2>
+                </div>
+                
+                <div class="space-y-4">
+                    <!-- 密码管理 -->
+                    <div class="glass rounded-xl p-4">
+                        <h3 class="font-semibold mb-3 flex items-center gap-2">
+                            <i class="fas fa-lock text-primary"></i>
+                            密码管理
+                        </h3>
+                        <div class="space-y-3">
+                            <button class="w-full flex items-center justify-between p-3 glass rounded-lg btn-active" onclick="changePassword('login')">
+                                <span>修改登录密码</span>
+                                <i class="fas fa-chevron-right text-gray-400"></i>
+                            </button>
+                            <button class="w-full flex items-center justify-between p-3 glass rounded-lg btn-active" onclick="changePassword('payment')">
+                                <span>修改支付密码</span>
+                                <i class="fas fa-chevron-right text-gray-400"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 生物识别 -->
+                    <div class="glass rounded-xl p-4">
+                        <h3 class="font-semibold mb-3 flex items-center gap-2">
+                            <i class="fas fa-fingerprint text-success"></i>
+                            生物识别
+                        </h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between p-3 glass rounded-lg">
+                                <div class="flex items-center gap-3">
+                                    <i class="fas fa-face-id text-xl"></i>
+                                    <span>人脸识别</span>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" class="sr-only peer" onchange="toggleBiometric('face')">
+                                    <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                                </label>
+                            </div>
+                            <div class="flex items-center justify-between p-3 glass rounded-lg">
+                                <div class="flex items-center gap-3">
+                                    <i class="fas fa-fingerprint text-xl"></i>
+                                    <span>指纹识别</span>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" class="sr-only peer" onchange="toggleBiometric('fingerprint')" checked>
+                                    <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 登录保护 -->
+                    <div class="glass rounded-xl p-4">
+                        <h3 class="font-semibold mb-3 flex items-center gap-2">
+                            <i class="fas fa-shield-alt text-danger"></i>
+                            登录保护
+                        </h3>
+                        <h4 class="text-sm text-gray-400 mb-2">登录记录</h4>
+                        <div id="login-records" class="space-y-2">
+                            <!-- 动态生成 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 钱包管理页 -->
+            <div id="page-wallet-manage" class="page px-4 py-3 hidden">
+                <div class="flex items-center gap-3 mb-4">
+                    <button class="w-10 h-10 glass rounded-full flex items-center justify-center btn-active" onclick="goBack()">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <h2 class="text-xl font-bold">钱包管理</h2>
+                </div>
+                
+                <div class="space-y-4">
+                    <!-- 切换钱包 -->
+                    <div class="glass rounded-xl p-4">
+                        <h3 class="font-semibold mb-3">切换钱包</h3>
+                        <div class="space-y-2">
+                            <div class="flex items-center gap-3 p-3 glass rounded-lg border-2 border-primary">
+                                <div class="w-10 h-10 gradient-blue rounded-full flex items-center justify-center">
+                                    <i class="fas fa-wallet"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="font-medium">主钱包</p>
+                                    <p class="text-xs text-gray-400">0x7a23...4a3b</p>
+                                </div>
+                                <i class="fas fa-check text-primary"></i>
+                            </div>
+                            <button class="w-full flex items-center gap-3 p-3 glass rounded-lg btn-active border border-dashed border-gray-600">
+                                <i class="fas fa-plus text-gray-400"></i>
+                                <span class="text-gray-400">添加新钱包</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 货币单位 -->
+                    <div class="glass rounded-xl p-4">
+                        <h3 class="font-semibold mb-3">货币单位</h3>
+                        <div class="grid grid-cols-4 gap-2">
+                            <button class="p-3 rounded-lg text-center btn-active bg-primary text-white" onclick="setCurrency('USD')">USD</button>
+                            <button class="p-3 rounded-lg text-center btn-active glass" onclick="setCurrency('CNY')">CNY</button>
+                            <button class="p-3 rounded-lg text-center btn-active glass" onclick="setCurrency('EUR')">EUR</button>
+                            <button class="p-3 rounded-lg text-center btn-active glass" onclick="setCurrency('JPY')">JPY</button>
+                        </div>
+                    </div>
+
+                    <!-- 全局网络设置 -->
+                    <div class="glass rounded-xl p-4">
+                        <h3 class="font-semibold mb-3">全局网络</h3>
+                        <select id="global-network" class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none" onchange="setGlobalNetwork()">
+                            <option value="ethereum">以太坊主网</option>
+                            <option value="bsc">BSC</option>
+                            <option value="polygon">Polygon</option>
+                            <option value="arbitrum">Arbitrum</option>
+                            <option value="optimism">Optimism</option>
+                        </select>
+                    </div>
+
+                    <!-- 语言设置 -->
+                    <div class="glass rounded-xl p-4">
+                        <h3 class="font-semibold mb-3">语言设置</h3>
+                        <select class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none">
+                            <option>简体中文</option>
+                            <option>English</option>
+                            <option>日本語</option>
+                            <option>한국어</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 钱包备份页 -->
+            <div id="page-backup" class="page px-4 py-3 hidden">
+                <div class="flex items-center gap-3 mb-4">
+                    <button class="w-10 h-10 glass rounded-full flex items-center justify-center btn-active" onclick="goBack()">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <h2 class="text-xl font-bold">钱包备份</h2>
+                </div>
+                
+                <div class="space-y-4">
+                    <!-- 助记词 -->
+                    <div class="glass rounded-xl p-4">
+                        <h3 class="font-semibold mb-3 flex items-center gap-2">
+                            <i class="fas fa-list-ol text-primary"></i>
+                            助记词备份
+                        </h3>
+                        <p class="text-sm text-gray-400 mb-3">请按顺序抄录以下12个助记词并妥善保管</p>
+                        <div id="mnemonic-grid" class="grid grid-cols-3 gap-2 mb-4">
+                            <!-- 动态生成 -->
+                        </div>
+                        <button class="w-full h-12 gradient-blue rounded-xl font-medium btn-active" onclick="verifyMnemonic()">
+                            开始验证
+                        </button>
+                    </div>
+
+                    <!-- 私钥导出 -->
+                    <div class="glass rounded-xl p-4 border border-danger/30">
+                        <h3 class="font-semibold mb-3 flex items-center gap-2 text-danger">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            私钥导出
+                        </h3>
+                        <div class="bg-danger/10 rounded-lg p-3 mb-3">
+                            <p class="text-sm text-danger">⚠️ 警告：私钥是您资产的唯一凭证，任何人获得您的私钥都可以转走您的全部资产！请离线保存，切勿截屏或联网传输！</p>
+                        </div>
+                        <button class="w-full h-12 glass rounded-xl font-medium btn-active border border-danger/50 text-danger" onclick="exportPrivateKey()">
+                            显示私钥
+                        </button>
+                    </div>
+
+                    <!-- Keystore导出 -->
+                    <div class="glass rounded-xl p-4">
+                        <h3 class="font-semibold mb-3 flex items-center gap-2">
+                            <i class="fas fa-file-export text-purple-500"></i>
+                            Keystore导出
+                        </h3>
+                        <p class="text-sm text-gray-400 mb-3">导出加密的Keystore文件，需要配合密码使用</p>
+                        <button class="w-full h-12 glass rounded-xl font-medium btn-active" onclick="exportKeystore()">
+                            导出Keystore
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 地址簿页 -->
+            <div id="page-addressbook" class="page px-4 py-3 hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-3">
+                        <button class="w-10 h-10 glass rounded-full flex items-center justify-center btn-active" onclick="goBack()">
+                            <i class="fas fa-arrow-left"></i>
+                        </button>
+                        <h2 class="text-xl font-bold">地址簿</h2>
+                    </div>
+                    <button class="w-10 h-10 gradient-blue rounded-full flex items-center justify-center btn-active" onclick="addAddress()">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+                
+                <div id="address-list" class="space-y-3">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+
+            <!-- NFT页面 -->
+            <div id="page-nft" class="page px-4 py-3 hidden">
+                <div class="flex items-center gap-3 mb-4">
+                    <button class="w-10 h-10 glass rounded-full flex items-center justify-center btn-active" onclick="goBack()">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <h2 class="text-xl font-bold">我的NFT</h2>
+                </div>
+                
+                <div id="nft-grid" class="grid grid-cols-2 gap-3">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+
+            <!-- NFT详情页 -->
+            <div id="page-nft-detail" class="page px-4 py-3 hidden">
+                <div class="flex items-center gap-3 mb-4">
+                    <button class="w-10 h-10 glass rounded-full flex items-center justify-center btn-active" onclick="goBack()">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <h2 class="text-xl font-bold">NFT详情</h2>
+                </div>
+                <div id="nft-detail-content">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部导航 -->
+        <nav class="fixed bottom-0 left-0 right-0 glass-strong border-t border-white/10 z-40">
+            <div class="max-w-md mx-auto flex">
+                <button class="flex-1 h-16 flex flex-col items-center justify-center gap-1 btn-active nav-item active" data-page="assets" onclick="switchTab('assets')">
+                    <i class="fas fa-wallet text-xl"></i>
+                    <span class="text-xs">资产</span>
+                </button>
+                <button class="flex-1 h-16 flex flex-col items-center justify-center gap-1 btn-active nav-item" data-page="market" onclick="switchTab('market')">
+                    <i class="fas fa-chart-line text-xl"></i>
+                    <span class="text-xs">行情</span>
+                </button>
+                <button class="flex-1 h-16 flex flex-col items-center justify-center gap-1 btn-active nav-item" data-page="tools" onclick="switchTab('tools')">
+                    <i class="fas fa-tools text-xl"></i>
+                    <span class="text-xs">工具</span>
+                </button>
+                <button class="flex-1 h-16 flex flex-col items-center justify-center gap-1 btn-active nav-item" data-page="profile" onclick="switchTab('profile')">
+                    <i class="fas fa-user text-xl"></i>
+                    <span class="text-xs">我的</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- 模态框容器 -->
+    <div id="modal-container" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeModal()"></div>
+        <div class="absolute inset-x-4 top-1/2 -translate-y-1/2 max-w-md mx-auto">
+            <div id="modal-content" class="glass-strong rounded-2xl p-5 animate-scale-in">
+                <!-- 动态内容 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast容器 -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50"></div>
+
+    <script>
+        // ==================== 数据模型 ====================
+        const WALLET_ADDRESS = '0x7a239f1c8e4d7b6a5c3d2e1f0a9b8c7d6e5f4a3b';
+        const EXCHANGE_RATE_CNY = 7.25;
+
+        // 币种数据
+        const coins = [
+            { id: 'eth', name: 'Ethereum', symbol: 'ETH', balance: 1.8136547, price: 2350, change: 2.34, starred: true },
+            { id: 'pendle', name: 'Pendle', symbol: 'PENDLE', balance: 1365.307, price: 1.8, change: 5.67, starred: true },
+            { id: 'doge', name: 'Dogecoin', symbol: 'DOGE', balance: 16988.073, price: 0.11, change: -1.23, starred: false },
+            { id: 'btc', name: 'Bitcoin', symbol: 'BTC', balance: 0, price: 62500, change: 1.45, starred: false },
+            { id: 'usdt', name: 'Tether', symbol: 'USDT', balance: 0, price: 1, change: 0.01, starred: false },
+            { id: 'usdc', name: 'USD Coin', symbol: 'USDC', balance: 0, price: 1, change: 0.02, starred: false },
+            { id: 'bnb', name: 'BNB', symbol: 'BNB', balance: 0, price: 580, change: -0.89, starred: false },
+            { id: 'sol', name: 'Solana', symbol: 'SOL', balance: 0, price: 142, change: 3.21, starred: false },
+            { id: 'xrp', name: 'Ripple', symbol: 'XRP', balance: 0, price: 0.52, change: -0.45, starred: false },
+            { id: 'ada', name: 'Cardano', symbol: 'ADA', balance: 0, price: 0.45, change: 1.12, starred: false },
+            { id: 'avax', name: 'Avalanche', symbol: 'AVAX', balance: 0, price: 35.5, change: 2.78, starred: false },
+            { id: 'dot', name: 'Polkadot', symbol: 'DOT', balance: 0, price: 7.2, change: -1.56, starred: false },
+            { id: 'matic', name: 'Polygon', symbol: 'MATIC', balance: 0, price: 0.85, change: 0.89, starred: false },
+            { id: 'link', name: 'Chainlink', symbol: 'LINK', balance: 0, price: 14.5, change: 1.98, starred: false }
+        ];
+
+        // 交易记录
+        const transactions = [
+            { id: 1, type: 'receive', coin: 'eth', amount: 0.5, time: '2026-01-15 14:32:15', status: 'success', hash: '0xabc...123' },
+            { id: 2, type: 'receive', coin: 'pendle', amount: 500, time: '2026-01-15 12:15:42', status: 'success', hash: '0xdef...456' },
+            { id: 3, type: 'receive', coin: 'doge', amount: 10000, time: '2026-01-15 10:08:33', status: 'success', hash: '0xghi...789' }
+        ];
+
+        // 登录记录
+        const loginRecords = [
+            { device: 'iPhone 15 Pro', location: '北京市', time: '2026-05-08 19:45', current: true },
+            { device: 'MacBook Pro', location: '北京市', time: '2026-05-08 14:20', current: false },
+            { device: 'Windows PC', location: '上海市', time: '2026-05-07 09:15', current: false },
+            { device: 'iPad Air', location: '广州市', time: '2026-05-06 16:30', current: false },
+            { device: 'Android Phone', location: '深圳市', time: '2026-05-05 11:45', current: false }
+        ];
+
+        // 地址簿
+        const addressBook = [
+            { id: 1, name: 'Binance Deposit', address: '0x1234567890abcdef1234567890abcdef12345678', network: 'ETH' },
+            { id: 2, name: 'OKX 充值地址', address: '0xabcdef1234567890abcdef1234567890abcdef12', network: 'BSC' },
+            { id: 3, name: '朋友钱包', address: '0x9876543210fedcba9876543210fedcba98765432', network: 'Polygon' }
+        ];
+
+        // NFT数据
+        const nfts = [
+            { id: 1, name: 'CryptoPunk #1234', image: 'https://picsum.photos/seed/nft1/400/400', collection: 'CryptoPunks', idInCollection: 1234 },
+            { id: 2, name: 'BAYC #5678', image: 'https://picsum.photos/seed/nft2/400/400', collection: 'Bored Ape', idInCollection: 5678 },
+            { id: 3, name: 'Azuki #9012', image: 'https://picsum.photos/seed/nft3/400/400', collection: 'Azuki', idInCollection: 9012 },
+            { id: 4, name: 'Doodles #3456', image: 'https://picsum.photos/seed/nft4/400/400', collection: 'Doodles', idInCollection: 3456 },
+            { id: 5, name: 'Moonbird #7890', image: 'https://picsum.photos/seed/nft5/400/400', collection: 'Moonbirds', idInCollection: 7890 }
+        ];
+
+        // 助记词
+        const mnemonic = ['apple', 'banana', 'cherry', 'dragon', 'elephant', 'forest', 'garden', 'harbor', 'island', 'jungle', 'kingdom', 'lemon'];
+
+        // 应用状态
+        let appState = {
+            currentPage: 'assets',
+            pageHistory: [],
+            selectedCoin: null,
+            currency: 'USD',
+            globalNetwork: 'ethereum',
+            hideSmallAssets: false
+        };
+
+        // ==================== 工具函数 ====================
+        function formatCurrency(value, currency = appState.currency) {
+            if (currency === 'CNY') {
+                return '¥' + (value * EXCHANGE_RATE_CNY).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            } else if (currency === 'EUR') {
+                return '€' + (value * 0.92).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            } else if (currency === 'JPY') {
+                return '¥' + (value * 155).toLocaleString('ja-JP', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+            }
+            return '$' + value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatNumber(value, decimals = 4) {
+            return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: decimals });
+        }
+
+        function shortAddress(address) {
+            return address.slice(0, 6) + '...' + address.slice(-4);
+        }
+
+        // 生成3D立体币种图标
+        function getCoinIconHTML(symbol, size = 40) {
+            const symbolLower = symbol.toLowerCase();
+            let cssClass = 'coin-default';
+            
+            // 根据币种选择对应的渐变类
+            if (['btc'].includes(symbolLower)) cssClass = 'coin-btc';
+            else if (['eth'].includes(symbolLower)) cssClass = 'coin-eth';
+            else if (['bnb'].includes(symbolLower)) cssClass = 'coin-bnb';
+            else if (['sol'].includes(symbolLower)) cssClass = 'coin-sol';
+            else if (['pendle'].includes(symbolLower)) cssClass = 'coin-pendle';
+            else if (['doge'].includes(symbolLower)) cssClass = 'coin-doge';
+            else if (['usdt', 'usdc'].includes(symbolLower)) cssClass = 'coin-usdt';
+            else if (['xrp'].includes(symbolLower)) cssClass = 'coin-xrp';
+            else if (['ada'].includes(symbolLower)) cssClass = 'coin-ada';
+            else if (['avax'].includes(symbolLower)) cssClass = 'coin-avax';
+            else if (['dot'].includes(symbolLower)) cssClass = 'coin-dot';
+            else if (['matic'].includes(symbolLower)) cssClass = 'coin-matic';
+            else if (['link'].includes(symbolLower)) cssClass = 'coin-link';
+            
+            return `<div class="coin-icon ${cssClass}" style="width: ${size}px; height: ${size}px;">${symbol.slice(0, 3)}</div>`;
+        }
+
+        function generateMiniChart(change) {
+            const isUp = change >= 0;
+            const color = isUp ? '#10b981' : '#ef4444';
+            const points = [];
+            let y = 50;
+            for (let i = 0; i < 20; i++) {
+                y += (Math.random() - 0.5) * 10 * (isUp ? 1 : -1);
+                y = Math.max(10, Math.min(90, y));
+                points.push(`${i * 5},${y}`);
+            }
+            return `<svg width="60" height="30" viewBox="0 0 100 100" class="overflow-visible">
+                <polyline points="${points.join(' ')}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`;
+        }
+
+        // ==================== Toast提示 ====================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `glass-strong rounded-xl px-4 py-3 flex items-center gap-2 animate-slide-down mb-2`;
+            const icon = type === 'success' ? 'fa-check-circle text-success' : type === 'error' ? 'fa-exclamation-circle text-danger' : 'fa-info-circle text-primary';
+            toast.innerHTML = `<i class="fas ${icon}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.remove('animate-slide-down');
+                toast.classList.add('animate-fade-out');
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        // ==================== 模态框 ====================
+        function openModal(content) {
+            document.getElementById('modal-content').innerHTML = content;
+            document.getElementById('modal-container').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-container').classList.add('hidden');
+        }
+
+        // ==================== 页面导航 ====================
+        function switchTab(tab) {
+            // 更新底部导航状态
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('text-primary');
+                item.classList.add('text-gray-400');
+            });
+            document.querySelector(`[data-page="${tab}"]`).classList.remove('text-gray-400');
+            document.querySelector(`[data-page="${tab}"]`).classList.add('text-primary');
+
+            // 隐藏所有页面
+            document.querySelectorAll('.page').forEach(page => page.classList.add('hidden'));
+            
+            // 显示目标页面
+            const targetPage = document.getElementById(`page-${tab}`);
+            targetPage.classList.remove('hidden');
+            targetPage.classList.add('animate-fade-in');
+            
+            appState.currentPage = tab;
+            appState.pageHistory = [];
+        }
+
+        function navigateTo(page) {
+            appState.pageHistory.push(appState.currentPage);
+            document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+            const targetPage = document.getElementById(`page-${page}`);
+            targetPage.classList.remove('hidden');
+            targetPage.classList.add('animate-slide-up');
+            appState.currentPage = page;
+        }
+
+        function goBack() {
+            if (appState.pageHistory.length > 0) {
+                const prevPage = appState.pageHistory.pop();
+                document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+                document.getElementById(`page-${prevPage}`).classList.remove('hidden');
+                appState.currentPage = prevPage;
+            } else {
+                switchTab('assets');
+            }
+        }
+
+        // ==================== 地址复制 ====================
+        function copyAddress() {
+            navigator.clipboard.writeText(WALLET_ADDRESS);
+            showToast('地址已复制到剪贴板');
+        }
+
+        // ==================== 总资产动画 ====================
+        function animateTotalBalance() {
+            const total = coins.reduce((sum, coin) => sum + coin.balance * coin.price, 0);
+            const element = document.getElementById('total-balance');
+            let current = 0;
+            const target = total;
+            const duration = 1500;
+            const steps = 60;
+            const increment = target / steps;
+            
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= target) {
+                    current = target;
+                    clearInterval(timer);
+                }
+                element.textContent = formatCurrency(current);
+            }, duration / steps);
+        }
+
+        // ==================== 渲染资产列表 ====================
+        function renderAssetList() {
+            const container = document.getElementById('asset-list');
+            const searchTerm = document.getElementById('asset-search').value.toLowerCase();
+            const hideSmall = document.getElementById('hide-small').checked;
+            const sortBy = document.getElementById('sort-select').value;
+
+            let filteredCoins = coins.filter(coin => {
+                const matchesSearch = coin.name.toLowerCase().includes(searchTerm) || coin.symbol.toLowerCase().includes(searchTerm);
+                const matchesSmall = !hideSmall || coin.balance * coin.price > 1;
+                return matchesSearch && matchesSmall;
+            });
+
+            // 排序
+            filteredCoins.sort((a, b) => {
+                if (sortBy === 'value') return (b.balance * b.price) - (a.balance * a.price);
+                if (sortBy === 'name') return a.name.localeCompare(b.name);
+                if (sortBy === 'change') return b.change - a.change;
+                return 0;
+            });
+
+            container.innerHTML = filteredCoins.map(coin => {
+                const value = coin.balance * coin.price;
+                const changeClass = coin.change >= 0 ? 'text-success' : 'text-danger';
+                const changeIcon = coin.change >= 0 ? 'fa-arrow-up' : 'fa-arrow-down';
+                
+                return `
+                    <div class="glass rounded-xl p-4 card-hover cursor-pointer" onclick="openCoinDetail('${coin.id}')">
+                        <div class="flex items-center gap-3">
+                            ${getCoinIconHTML(coin.symbol, 40)}
+                            <div class="flex-1">
+                                <div class="flex items-center justify-between">
+                                    <h4 class="font-medium">${coin.symbol}</h4>
+                                    <span class="font-medium">${value > 0 ? formatCurrency(value) : '-'}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-gray-400">${formatNumber(coin.balance)}</span>
+                                    <span class="text-sm ${changeClass} flex items-center gap-1">
+                                        <i class="fas ${changeIcon} text-xs"></i>
+                                        ${Math.abs(coin.change).toFixed(2)}%
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="flex flex-col items-end gap-2">
+                                ${generateMiniChart(coin.change)}
+                                <button class="star-btn ${coin.starred ? 'text-yellow-500' : 'text-gray-500'} hover:text-yellow-500 transition-colors" 
+                                    onclick="event.stopPropagation(); toggleStar('${coin.id}')">
+                                    <i class="fas fa-star"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterAssets() {
+            renderAssetList();
+        }
+
+        function sortAssets() {
+            renderAssetList();
+        }
+
+        function toggleStar(coinId) {
+            const coin = coins.find(c => c.id === coinId);
+            coin.starred = !coin.starred;
+            renderAssetList();
+            showToast(coin.starred ? '已添加收藏' : '已取消收藏');
+        }
+
+        // ==================== 渲染交易记录 ====================
+        function renderTransactions() {
+            const allContainer = document.getElementById('all-transactions');
+            
+            const txHtml = tx => {
+                const coin = coins.find(c => c.id === tx.coin);
+                return `
+                    <div class="glass rounded-xl p-3 flex items-center gap-3">
+                        <div class="w-10 h-10 bg-success/20 rounded-full flex items-center justify-center">
+                            <i class="fas fa-arrow-down text-success"></i>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center justify-between">
+                                <span class="font-medium">转入 ${coin.symbol}</span>
+                                <span class="text-success">+${formatNumber(tx.amount)}</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs text-gray-400">${tx.time}</span>
+                                <i class="fas fa-check-circle text-success text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            };
+
+            if (allContainer) allContainer.innerHTML = transactions.map(txHtml).join('');
+        }
+
+        // ==================== 渲染市场行情 ====================
+        function renderMarketTicker() {
+            const tickerContainer = document.getElementById('market-ticker');
+            const headerContainer = document.getElementById('market-header');
+            const listContainer = document.getElementById('market-list');
+            
+            const marketCoins = coins.slice(0, 6);
+            
+            const tickerHtml = coin => {
+                const changeClass = coin.change >= 0 ? 'text-success' : 'text-danger';
+                return `
+                    <div class="glass rounded-xl p-3 min-w-[140px]">
+                        <div class="flex items-center gap-2 mb-2">
+                            ${getCoinIconHTML(coin.symbol, 24)}
+                            <span class="font-medium text-sm">${coin.symbol}</span>
+                        </div>
+                        <p class="font-medium">${formatCurrency(coin.price)}</p>
+                        <p class="text-sm ${changeClass}">${coin.change >= 0 ? '+' : ''}${coin.change.toFixed(2)}%</p>
+                    </div>
+                `;
+            };
+
+            tickerContainer.innerHTML = marketCoins.map(tickerHtml).join('');
+            if (headerContainer) headerContainer.innerHTML = marketCoins.map(tickerHtml).join('');
+            
+            if (listContainer) {
+                listContainer.innerHTML = coins.map(coin => {
+                    const changeClass = coin.change >= 0 ? 'text-success' : 'text-danger';
+                    return `
+                        <div class="glass rounded-xl p-4 flex items-center gap-3">
+                            ${getCoinIconHTML(coin.symbol, 40)}
+                            <div class="flex-1">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-medium">${coin.name}</span>
+                                    <span class="font-medium">${formatCurrency(coin.price)}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-gray-400">${coin.symbol}</span>
+                                    <span class="text-sm ${changeClass}">${coin.change >= 0 ? '+' : ''}${coin.change.toFixed(2)}%</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // ==================== 币种详情页 ====================
+        function openCoinDetail(coinId) {
+            const coin = coins.find(c => c.id === coinId);
+            appState.selectedCoin = coin;
+            
+            const content = document.getElementById('coin-detail-content');
+            const value = coin.balance * coin.price;
+            const changeClass = coin.change >= 0 ? 'text-success' : 'text-danger';
+            
+            content.innerHTML = `
+                <div class="glass rounded-xl p-5 mb-4 text-center">
+                    ${getCoinIconHTML(coin.symbol, 64)}
+                    <h3 class="text-xl font-bold mb-1 mt-3">${coin.name}</h3>
+                    <p class="text-gray-400 mb-4">${coin.symbol}</p>
+                    
+                    <div class="mb-4">
+                        <p class="text-3xl font-bold mb-1">${formatNumber(coin.balance, 6)}</p>
+                        <p class="text-xl ${changeClass}">${formatCurrency(value)}</p>
+                        <p class="text-sm ${changeClass}">${coin.change >= 0 ? '+' : ''}${coin.change.toFixed(2)}% 24h</p>
+                    </div>
+                    
+                    <div class="flex gap-3">
+                        <button class="flex-1 h-12 gradient-blue rounded-xl flex items-center justify-center gap-2 btn-active font-medium" onclick="openReceiveModal('${coin.id}')">
+                            <i class="fas fa-arrow-down"></i>
+                            接收
+                        </button>
+                        <button class="flex-1 h-12 glass rounded-xl flex items-center justify-center gap-2 btn-active font-medium" onclick="openSendModal('${coin.id}')" ${coin.balance <= 0 ? 'disabled' : ''}>
+                            <i class="fas fa-arrow-up"></i>
+                            发送
+                        </button>
+                    </div>
+                </div>
+
+                <h3 class="font-semibold mb-3">交易历史</h3>
+                <div class="space-y-2">
+                    ${transactions.filter(tx => tx.coin === coin.id).length > 0 
+                        ? transactions.filter(tx => tx.coin === coin.id).map(tx => `
+                            <div class="glass rounded-xl p-3 flex items-center gap-3">
+                                <div class="w-10 h-10 bg-success/20 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-arrow-down text-success"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-medium">转入</span>
+                                        <span class="text-success">+${formatNumber(tx.amount)}</span>
+                                    </div>
+                                    <span class="text-xs text-gray-400">${tx.time}</span>
+                                </div>
+                            </div>
+                        `).join('')
+                        : '<p class="text-center text-gray-400 py-8">暂无交易记录</p>'
+                    }
+                </div>
+            `;
+            
+            document.getElementById('detail-title').textContent = coin.name;
+            navigateTo('coin-detail');
+        }
+
+        // ==================== 接收模态框 ====================
+        function openReceiveModal(preselectedCoin = null) {
+            const availableCoins = coins.filter(c => ['eth', 'pendle', 'doge'].includes(c.id));
+            const selected = preselectedCoin || 'eth';
+            
+            openModal(`
+                <h3 class="text-xl font-bold mb-4 text-center">接收</h3>
+                
+                <div class="mb-4">
+                    <label class="text-sm text-gray-400 mb-2 block">选择币种</label>
+                    <select id="receive-coin-select" class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none mb-4" onchange="updateReceiveQR()">
+                        ${availableCoins.map(c => `<option value="${c.id}" ${c.id === selected ? 'selected' : ''}>${c.symbol}</option>`).join('')}
+                    </select>
+                </div>
+                
+                <div class="flex justify-center mb-4">
+                    <div id="receive-qrcode" class="bg-white p-2 rounded-xl"></div>
+                </div>
+                
+                <div class="glass rounded-lg p-3 mb-4">
+                    <p class="text-xs text-gray-400 mb-1">钱包地址</p>
+                    <p class="text-sm break-all" id="receive-address">${WALLET_ADDRESS}</p>
+                </div>
+                
+                <div class="flex gap-3">
+                    <button class="flex-1 h-12 gradient-blue rounded-xl flex items-center justify-center gap-2 btn-active font-medium" onclick="copyReceiveAddress()">
+                        <i class="fas fa-copy"></i>
+                        复制地址
+                    </button>
+                    <button class="flex-1 h-12 glass rounded-xl flex items-center justify-center gap-2 btn-active font-medium" onclick="shareReceiveAddress()">
+                        <i class="fas fa-share-alt"></i>
+                        分享
+                    </button>
+                </div>
+            `);
+            
+            setTimeout(() => updateReceiveQR(), 100);
+        }
+
+        function updateReceiveQR() {
+            const select = document.getElementById('receive-coin-select');
+            const coinId = select.value;
+            const coin = coins.find(c => c.id === coinId);
+            
+            const qrContainer = document.getElementById('receive-qrcode');
+            qrContainer.innerHTML = '';
+            new QRCode(qrContainer, {
+                text: WALLET_ADDRESS,
+                width: 180,
+                height: 180,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+
+        function copyReceiveAddress() {
+            navigator.clipboard.writeText(WALLET_ADDRESS);
+            showToast('地址已复制到剪贴板');
+            closeModal();
+        }
+
+        function shareReceiveAddress() {
+            if (navigator.share) {
+                navigator.share({ title: '我的加密钱包地址', text: WALLET_ADDRESS });
+            } else {
+                copyReceiveAddress();
+            }
+        }
+
+        // ==================== 发送模态框 ====================
+        function openSendModal(preselectedCoin = null) {
+            const availableCoins = coins.filter(c => c.balance > 0);
+            const selected = preselectedCoin || availableCoins[0]?.id || 'eth';
+            const selectedCoin = coins.find(c => c.id === selected);
+            
+            openModal(`
+                <h3 class="text-xl font-bold mb-4 text-center">发送</h3>
+                
+                <div class="mb-4">
+                    <label class="text-sm text-gray-400 mb-2 block">选择币种</label>
+                    <select id="send-coin-select" class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none mb-3" onchange="updateSendBalance()">
+                        ${availableCoins.map(c => `<option value="${c.id}" ${c.id === selected ? 'selected' : ''}>${c.symbol} (余额: ${formatNumber(c.balance, 4)})</option>`).join('')}
+                    </select>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="text-sm text-gray-400 mb-2 block">接收地址</label>
+                    <input type="text" id="send-address" placeholder="输入接收地址..." 
+                        class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none placeholder-gray-500">
+                </div>
+                
+                <div class="mb-4">
+                    <label class="text-sm text-gray-400 mb-2 block">发送数量</label>
+                    <div class="relative">
+                        <input type="number" id="send-amount" placeholder="0.00" step="any"
+                            class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none placeholder-gray-500 pr-16">
+                        <button class="absolute right-2 top-1/2 -translate-y-1/2 text-primary text-sm px-2 py-1 btn-active" onclick="fillMaxAmount()">
+                            全部
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-1">可用余额: <span id="send-balance">${formatNumber(selectedCoin.balance, 4)}</span> ${selectedCoin.symbol}</p>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="text-sm text-gray-400 mb-2 block">网络</label>
+                    <select id="send-network" class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none">
+                        <option value="ethereum" ${appState.globalNetwork === 'ethereum' ? 'selected' : ''}>以太坊主网</option>
+                        <option value="bsc" ${appState.globalNetwork === 'bsc' ? 'selected' : ''}>BSC</option>
+                        <option value="polygon" ${appState.globalNetwork === 'polygon' ? 'selected' : ''}>Polygon</option>
+                        <option value="arbitrum" ${appState.globalNetwork === 'arbitrum' ? 'selected' : ''}>Arbitrum</option>
+                        <option value="optimism" ${appState.globalNetwork === 'optimism' ? 'selected' : ''}>Optimism</option>
+                    </select>
+                </div>
+                
+                <div class="glass rounded-lg p-3 mb-4">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-400">预估Gas费</span>
+                        <span>~${formatCurrency(2.5)}</span>
+                    </div>
+                </div>
+                
+                <button class="w-full h-12 gradient-blue rounded-xl font-medium btn-active" onclick="confirmSend()">
+                    确认发送
+                </button>
+            `);
+        }
+
+        function updateSendBalance() {
+            const select = document.getElementById('send-coin-select');
+            const coin = coins.find(c => c.id === select.value);
+            document.getElementById('send-balance').textContent = formatNumber(coin.balance, 4);
+        }
+
+        function fillMaxAmount() {
+            const select = document.getElementById('send-coin-select');
+            const coin = coins.find(c => c.id === select.value);
+            document.getElementById('send-amount').value = coin.balance;
+        }
+
+        function confirmSend() {
+            const address = document.getElementById('send-address').value;
+            const amount = parseFloat(document.getElementById('send-amount').value);
+            
+            if (!address || address.length < 40) {
+                showToast('请输入有效的接收地址', 'error');
+                return;
+            }
+            
+            if (!amount || amount <= 0) {
+                showToast('请输入有效的发送数量', 'error');
+                return;
+            }
+            
+            // 密码验证
+            openModal(`
+                <h3 class="text-xl font-bold mb-4 text-center">验证支付密码</h3>
+                <p class="text-center text-gray-400 mb-4">请输入支付密码确认交易</p>
+                <input type="password" id="payment-password" placeholder="请输入支付密码" 
+                    class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none placeholder-gray-500 text-center text-lg tracking-widest mb-4">
+                <button class="w-full h-12 gradient-blue rounded-xl font-medium btn-active" onclick="verifyPasswordAndSend()">
+                    确认
+                </button>
+            `);
+        }
+
+        function verifyPasswordAndSend() {
+            const password = document.getElementById('payment-password').value;
+            // 模拟验证
+            closeModal();
+            showToast('发送成功！交易已提交到区块链');
+        }
+
+        // ==================== 工具功能 ====================
+        function openTool(toolId) {
+            switch(toolId) {
+                case 'gas':
+                    openModal(`
+                        <h3 class="text-xl font-bold mb-4 text-center">Gas价格查询</h3>
+                        <div class="space-y-3">
+                            <div class="glass rounded-lg p-4">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="flex items-center gap-2"><i class="fas fa-turtle text-gray-400"></i> 慢速</span>
+                                    <span class="font-medium">21 Gwei</span>
+                                </div>
+                                <p class="text-xs text-gray-400">~5分钟确认 · ${formatCurrency(0.8)}</p>
+                            </div>
+                            <div class="glass rounded-lg p-4 border border-primary/50">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="flex items-center gap-2"><i class="fas fa-running text-primary"></i> 标准</span>
+                                    <span class="font-medium text-primary">32 Gwei</span>
+                                </div>
+                                <p class="text-xs text-gray-400">~30秒确认 · ${formatCurrency(1.2)}</p>
+                            </div>
+                            <div class="glass rounded-lg p-4">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="flex items-center gap-2"><i class="fas fa-rocket text-success"></i> 快速</span>
+                                    <span class="font-medium text-success">48 Gwei</span>
+                                </div>
+                                <p class="text-xs text-gray-400">~5秒确认 · ${formatCurrency(1.8)}</p>
+                            </div>
+                        </div>
+                        <button class="w-full h-12 glass rounded-xl font-medium btn-active mt-4" onclick="closeModal()">
+                            关闭
+                        </button>
+                    `);
+                    break;
+                    
+                case 'explorer':
+                    openModal(`
+                        <h3 class="text-xl font-bold mb-4 text-center">区块浏览器</h3>
+                        <p class="text-center text-gray-400 mb-4">选择要跳转的浏览器</p>
+                        <div class="space-y-2">
+                            <button class="w-full p-4 glass rounded-lg btn-active text-left" onclick="window.open('https://etherscan.io', '_blank')">
+                                <i class="fas fa-external-link-alt mr-2"></i>Etherscan (以太坊)
+                            </button>
+                            <button class="w-full p-4 glass rounded-lg btn-active text-left" onclick="window.open('https://bscscan.com', '_blank')">
+                                <i class="fas fa-external-link-alt mr-2"></i>BscScan (BSC)
+                            </button>
+                            <button class="w-full p-4 glass rounded-lg btn-active text-left" onclick="window.open('https://polygonscan.com', '_blank')">
+                                <i class="fas fa-external-link-alt mr-2"></i>PolygonScan
+                            </button>
+                        </div>
+                        <button class="w-full h-12 glass rounded-xl font-medium btn-active mt-4" onclick="closeModal()">
+                            关闭
+                        </button>
+                    `);
+                    break;
+                    
+                case 'swap':
+                    openModal(`
+                        <h3 class="text-xl font-bold mb-4 text-center">兑换模拟</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-sm text-gray-400 mb-2 block">支付</label>
+                                <div class="glass rounded-lg p-3">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <select id="swap-from" class="bg-transparent focus:outline-none" onchange="calculateSwap()">
+                                            <option value="eth">ETH</option>
+                                            <option value="pendle">PENDLE</option>
+                                            <option value="doge">DOGE</option>
+                                        </select>
+                                    </div>
+                                    <input type="number" id="swap-from-amount" value="1" class="w-full bg-transparent text-2xl font-bold focus:outline-none" oninput="calculateSwap()">
+                                </div>
+                            </div>
+                            <div class="flex justify-center">
+                                <button class="w-10 h-10 gradient-blue rounded-full flex items-center justify-center btn-active" onclick="swapCurrencies()">
+                                    <i class="fas fa-exchange-alt"></i>
+                                </button>
+                            </div>
+                            <div>
+                                <label class="text-sm text-gray-400 mb-2 block">收到</label>
+                                <div class="glass rounded-lg p-3">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <select id="swap-to" class="bg-transparent focus:outline-none" onchange="calculateSwap()">
+                                            <option value="usdt">USDT</option>
+                                            <option value="eth">ETH</option>
+                                            <option value="btc">BTC</option>
+                                        </select>
+                                    </div>
+                                    <p class="text-2xl font-bold" id="swap-to-amount">2350.00</p>
+                                </div>
+                            </div>
+                            <div class="glass rounded-lg p-3 text-sm">
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-gray-400">汇率</span>
+                                    <span id="swap-rate">1 ETH = 2350 USDT</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-400">滑点</span>
+                                    <span>0.5%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="w-full h-12 glass rounded-xl font-medium btn-active mt-4" onclick="closeModal()">
+                            关闭
+                        </button>
+                    `);
+                    break;
+                    
+                case 'qrcode':
+                    openModal(`
+                        <h3 class="text-xl font-bold mb-4 text-center">收款码生成</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-sm text-gray-400 mb-2 block">金额 (USD)</label>
+                                <input type="number" id="qr-amount" placeholder="0.00" 
+                                    class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none placeholder-gray-500"
+                                    oninput="generatePaymentQR()">
+                            </div>
+                            <div class="flex justify-center">
+                                <div id="payment-qrcode" class="bg-white p-2 rounded-xl"></div>
+                            </div>
+                            <p class="text-center text-sm text-gray-400">扫描二维码即可向该地址付款</p>
+                        </div>
+                        <button class="w-full h-12 glass rounded-xl font-medium btn-active mt-4" onclick="closeModal()">
+                            关闭
+                        </button>
+                    `);
+                    setTimeout(() => generatePaymentQR(), 100);
+                    break;
+                    
+                case 'verify':
+                    openModal(`
+                        <h3 class="text-xl font-bold mb-4 text-center">地址验证</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-sm text-gray-400 mb-2 block">输入地址</label>
+                                <input type="text" id="verify-address" placeholder="0x..." 
+                                    class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none placeholder-gray-500">
+                            </div>
+                            <div id="verify-result" class="glass rounded-lg p-4 text-center hidden">
+                            </div>
+                        </div>
+                        <button class="w-full h-12 gradient-blue rounded-xl font-medium btn-active mt-4" onclick="verifyAddress()">
+                            验证
+                        </button>
+                    `);
+                    break;
+                    
+                case 'converter':
+                    openModal(`
+                        <h3 class="text-xl font-bold mb-4 text-center">单位转换器</h3>
+                        <div class="space-y-4">
+                            <div class="glass rounded-lg p-4">
+                                <h4 class="font-medium mb-3">ETH 单位转换</h4>
+                                <div class="space-y-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-16 text-sm">ETH</span>
+                                        <input type="number" id="eth-input" value="1" class="flex-1 p-2 glass rounded bg-transparent focus:outline-none" oninput="convertEthUnits()">
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-16 text-sm">Gwei</span>
+                                        <input type="number" id="gwei-input" value="1000000000" class="flex-1 p-2 glass rounded bg-transparent focus:outline-none" oninput="convertGweiUnits()">
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-16 text-sm">Wei</span>
+                                        <input type="number" id="wei-input" value="1000000000000000000" class="flex-1 p-2 glass rounded bg-transparent focus:outline-none" oninput="convertWeiUnits()">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="glass rounded-lg p-4">
+                                <h4 class="font-medium mb-3">法币转换 (汇率 1 USD = ${EXCHANGE_RATE_CNY} CNY)</h4>
+                                <div class="space-y-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-16 text-sm">USD</span>
+                                        <input type="number" id="usd-input" value="100" class="flex-1 p-2 glass rounded bg-transparent focus:outline-none" oninput="convertFiat()">
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-16 text-sm">CNY</span>
+                                        <input type="number" id="cny-input" value="${100 * EXCHANGE_RATE_CNY}" class="flex-1 p-2 glass rounded bg-transparent focus:outline-none" oninput="convertCny()">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="w-full h-12 glass rounded-xl font-medium btn-active mt-4" onclick="closeModal()">
+                            关闭
+                        </button>
+                    `);
+                    break;
+                    
+                case 'fee':
+                    openModal(`
+                        <h3 class="text-xl font-bold mb-4 text-center">手续费计算器</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-sm text-gray-400 mb-2 block">Gas Price (Gwei)</label>
+                                <input type="number" id="fee-gas-price" value="32" 
+                                    class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none" oninput="calculateFee()">
+                            </div>
+                            <div>
+                                <label class="text-sm text-gray-400 mb-2 block">Gas Limit</label>
+                                <input type="number" id="fee-gas-limit" value="21000" 
+                                    class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none" oninput="calculateFee()">
+                            </div>
+                            <div class="glass rounded-lg p-4">
+                                <div class="flex justify-between mb-2">
+                                    <span class="text-gray-400">ETH 费用</span>
+                                    <span id="fee-eth">0.000672 ETH</span>
+                                </div>
+                                <div class="flex justify-between text-lg font-medium">
+                                    <span>USD 费用</span>
+                                    <span id="fee-usd">${formatCurrency(1.58)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="w-full h-12 glass rounded-xl font-medium btn-active mt-4" onclick="closeModal()">
+                            关闭
+                        </button>
+                    `);
+                    break;
+                    
+                case 'generator':
+                    openModal(`
+                        <h3 class="text-xl font-bold mb-4 text-center">密钥生成器</h3>
+                        <div class="space-y-4">
+                            <button class="w-full p-4 gradient-blue rounded-xl btn-active font-medium" onclick="generatePrivateKey()">
+                                <i class="fas fa-key mr-2"></i>生成随机私钥
+                            </button>
+                            <div id="generated-private-key" class="glass rounded-lg p-3 hidden">
+                                <p class="text-xs text-gray-400 mb-1">私钥</p>
+                                <p class="text-sm break-all font-mono" id="private-key-content"></p>
+                                <button class="text-primary text-sm mt-2 btn-active" onclick="copyGeneratedKey()">
+                                    <i class="fas fa-copy mr-1"></i>复制
+                                </button>
+                            </div>
+                            
+                            <button class="w-full p-4 glass rounded-xl btn-active font-medium" onclick="generateMnemonicNew()">
+                                <i class="fas fa-list-ol mr-2"></i>生成12词助记词
+                            </button>
+                            <div id="generated-mnemonic" class="grid grid-cols-3 gap-2 hidden">
+                            </div>
+                        </div>
+                        <button class="w-full h-12 glass rounded-xl font-medium btn-active mt-4" onclick="closeModal()">
+                            关闭
+                        </button>
+                    `);
+                    break;
+                    
+                case 'batch':
+                    openModal(`
+                        <h3 class="text-xl font-bold mb-4 text-center">批量地址生成</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-sm text-gray-400 mb-2 block">生成数量 (1-100)</label>
+                                <input type="range" id="batch-count" min="1" max="100" value="10" 
+                                    class="w-full" oninput="document.getElementById('batch-count-display').textContent = this.value">
+                                <p class="text-center text-primary font-medium" id="batch-count-display">10</p>
+                            </div>
+                            <button class="w-full p-4 gradient-blue rounded-xl btn-active font-medium" onclick="generateBatchAddresses()">
+                                <i class="fas fa-layer-group mr-2"></i>生成地址
+                            </button>
+                            <div id="batch-result" class="max-h-60 overflow-y-auto space-y-2 hidden">
+                            </div>
+                        </div>
+                        <button class="w-full h-12 glass rounded-xl font-medium btn-active mt-4" onclick="closeModal()">
+                            关闭
+                        </button>
+                    `);
+                    break;
+                    
+                case 'signature':
+                    openModal(`
+                        <h3 class="text-xl font-bold mb-4 text-center">签名验证</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-sm text-gray-400 mb-2 block">消息</label>
+                                <textarea id="sig-message" rows="2" placeholder="输入要验证的消息..."
+                                    class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none placeholder-gray-500 resize-none"></textarea>
+                            </div>
+                            <div>
+                                <label class="text-sm text-gray-400 mb-2 block">签名</label>
+                                <textarea id="sig-signature" rows="2" placeholder="0x..."
+                                    class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none placeholder-gray-500 resize-none"></textarea>
+                            </div>
+                            <div>
+                                <label class="text-sm text-gray-400 mb-2 block">签名者地址</label>
+                                <input type="text" id="sig-address" placeholder="0x..."
+                                    class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none placeholder-gray-500">
+                            </div>
+                            <div id="sig-result" class="glass rounded-lg p-4 text-center hidden">
+                            </div>
+                        </div>
+                        <button class="w-full h-12 gradient-blue rounded-xl font-medium btn-active mt-4" onclick="verifySignature()">
+                            验证签名
+                        </button>
+                    `);
+                    break;
+            }
+        }
+
+        // 工具辅助函数
+        function calculateSwap() {
+            const from = document.getElementById('swap-from').value;
+            const to = document.getElementById('swap-to').value;
+            const amount = parseFloat(document.getElementById('swap-from-amount').value) || 0;
+            
+            const fromCoin = coins.find(c => c.id === from);
+            const toCoin = coins.find(c => c.id === to);
+            
+            const fromValue = amount * (fromCoin?.price || 1);
+            const toAmount = fromValue / (toCoin?.price || 1);
+            
+            document.getElementById('swap-to-amount').textContent = formatNumber(toAmount, 4);
+            document.getElementById('swap-rate').textContent = `1 ${from.toUpperCase()} = ${formatNumber((fromCoin?.price || 1) / (toCoin?.price || 1), 4)} ${to.toUpperCase()}`;
+        }
+
+        function swapCurrencies() {
+            const from = document.getElementById('swap-from');
+            const to = document.getElementById('swap-to');
+            const temp = from.value;
+            from.value = to.value;
+            to.value = temp;
+            calculateSwap();
+        }
+
+        function generatePaymentQR() {
+            const amount = document.getElementById('qr-amount')?.value || '';
+            const qrContainer = document.getElementById('payment-qrcode');
+            if (!qrContainer) return;
+            
+            qrContainer.innerHTML = '';
+            const data = amount ? `${WALLET_ADDRESS}?amount=${amount}` : WALLET_ADDRESS;
+            new QRCode(qrContainer, {
+                text: data,
+                width: 150,
+                height: 150
+            });
+        }
+
+        function verifyAddress() {
+            const address = document.getElementById('verify-address').value;
+            const resultDiv = document.getElementById('verify-result');
+            resultDiv.classList.remove('hidden');
+            
+            if (/^0x[a-fA-F0-9]{40}$/.test(address)) {
+                resultDiv.innerHTML = `
+                    <i class="fas fa-check-circle text-success text-2xl mb-2"></i>
+                    <p class="text-success font-medium">有效地址</p>
+                    <p class="text-xs text-gray-400 mt-1">这是一个标准的以太坊格式地址</p>
+                `;
+            } else {
+                resultDiv.innerHTML = `
+                    <i class="fas fa-times-circle text-danger text-2xl mb-2"></i>
+                    <p class="text-danger font-medium">无效地址</p>
+                    <p class="text-xs text-gray-400 mt-1">请检查地址格式是否正确</p>
+                `;
+            }
+        }
+
+        function convertEthUnits() {
+            const eth = parseFloat(document.getElementById('eth-input').value) || 0;
+            document.getElementById('gwei-input').value = eth * 1e9;
+            document.getElementById('wei-input').value = eth * 1e18;
+        }
+
+        function convertGweiUnits() {
+            const gwei = parseFloat(document.getElementById('gwei-input').value) || 0;
+            document.getElementById('eth-input').value = gwei / 1e9;
+            document.getElementById('wei-input').value = gwei * 1e9;
+        }
+
+        function convertWeiUnits() {
+            const wei = parseFloat(document.getElementById('wei-input').value) || 0;
+            document.getElementById('eth-input').value = wei / 1e18;
+            document.getElementById('gwei-input').value = wei / 1e9;
+        }
+
+        function convertFiat() {
+            const usd = parseFloat(document.getElementById('usd-input').value) || 0;
+            document.getElementById('cny-input').value = (usd * EXCHANGE_RATE_CNY).toFixed(2);
+        }
+
+        function convertCny() {
+            const cny = parseFloat(document.getElementById('cny-input').value) || 0;
+            document.getElementById('usd-input').value = (cny / EXCHANGE_RATE_CNY).toFixed(2);
+        }
+
+        function calculateFee() {
+            const gasPrice = parseFloat(document.getElementById('fee-gas-price').value) || 0;
+            const gasLimit = parseFloat(document.getElementById('fee-gas-limit').value) || 0;
+            
+            const feeEth = (gasPrice * gasLimit) / 1e18;
+            const feeUsd = feeEth * 2350;
+            
+            document.getElementById('fee-eth').textContent = `${feeEth.toFixed(8)} ETH`;
+            document.getElementById('fee-usd').textContent = formatCurrency(feeUsd);
+        }
+
+        function generatePrivateKey() {
+            const chars = '0123456789abcdef';
+            let key = '0x';
+            for (let i = 0; i < 64; i++) {
+                key += chars[Math.floor(Math.random() * chars.length)];
+            }
+            document.getElementById('generated-private-key').classList.remove('hidden');
+            document.getElementById('private-key-content').textContent = key;
+        }
+
+        function copyGeneratedKey() {
+            const key = document.getElementById('private-key-content').textContent;
+            navigator.clipboard.writeText(key);
+            showToast('私钥已复制');
+        }
+
+        function generateMnemonicNew() {
+            const words = ['apple', 'banana', 'cherry', 'dragon', 'elephant', 'forest', 
+                          'garden', 'harbor', 'island', 'jungle', 'kingdom', 'lemon',
+                          'mountain', 'night', 'ocean', 'piano', 'queen', 'river',
+                          'sun', 'tree', 'umbrella', 'valley', 'water', 'yellow'];
+            const selected = [];
+            for (let i = 0; i < 12; i++) {
+                selected.push(words[Math.floor(Math.random() * words.length)]);
+            }
+            
+            const container = document.getElementById('generated-mnemonic');
+            container.classList.remove('hidden');
+            container.innerHTML = selected.map((word, i) => 
+                `<div class="glass rounded-lg p-2 text-center text-sm">${i + 1}. ${word}</div>`
+            ).join('');
+        }
+
+        function generateBatchAddresses() {
+            const count = parseInt(document.getElementById('batch-count').value);
+            const container = document.getElementById('batch-result');
+            container.classList.remove('hidden');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < count; i++) {
+                let addr = '0x';
+                for (let j = 0; j < 40; j++) {
+                    addr += '0123456789abcdef'[Math.floor(Math.random() * 16)];
+                }
+                container.innerHTML += `
+                    <div class="glass rounded-lg p-2 text-sm font-mono break-all">
+                        ${i + 1}. ${addr}
+                    </div>
+                `;
+            }
+        }
+
+        function verifySignature() {
+            const resultDiv = document.getElementById('sig-result');
+            resultDiv.classList.remove('hidden');
+            resultDiv.innerHTML = `
+                <i class="fas fa-check-circle text-success text-2xl mb-2"></i>
+                <p class="text-success font-medium">签名有效</p>
+                <p class="text-xs text-gray-400 mt-1">签名与地址匹配</p>
+            `;
+        }
+
+        // ==================== 安全中心 ====================
+        function renderLoginRecords() {
+            const container = document.getElementById('login-records');
+            if (!container) return;
+            
+            container.innerHTML = loginRecords.map(record => `
+                <div class="flex items-center gap-3 p-2 glass rounded-lg ${record.current ? 'border border-primary/50' : ''}">
+                    <div class="w-8 h-8 bg-primary/20 rounded-full flex items-center justify-center">
+                        <i class="fas fa-${record.device.includes('iPhone') ? 'mobile' : record.device.includes('Mac') ? 'laptop' : 'desktop'} text-primary text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium">${record.device}</p>
+                        <p class="text-xs text-gray-400">${record.location} · ${record.time}</p>
+                    </div>
+                    ${record.current ? '<span class="text-xs text-primary">当前设备</span>' : ''}
+                </div>
+            `).join('');
+        }
+
+        function changePassword(type) {
+            const title = type === 'login' ? '修改登录密码' : '修改支付密码';
+            openModal(`
+                <h3 class="text-xl font-bold mb-4 text-center">${title}</h3>
+                <div class="space-y-3">
+                    <input type="password" placeholder="当前密码" class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none placeholder-gray-500">
+                    <input type="password" placeholder="新密码" class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none placeholder-gray-500">
+                    <input type="password" placeholder="确认新密码" class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none placeholder-gray-500">
+                </div>
+                <button class="w-full h-12 gradient-blue rounded-xl font-medium btn-active mt-4" onclick="closeModal(); showToast('密码修改成功')">
+                    确认修改
+                </button>
+            `);
+        }
+
+        function toggleBiometric(type) {
+            showToast(`${type === 'face' ? '人脸识别' : '指纹识别'}已${event.target.checked ? '开启' : '关闭'}`);
+        }
+
+        // ==================== 钱包管理 ====================
+        function editWalletName() {
+            openModal(`
+                <h3 class="text-xl font-bold mb-4 text-center">修改钱包名称</h3>
+                <input type="text" id="wallet-name-input" value="主钱包" 
+                    class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none mb-4">
+                <button class="w-full h-12 gradient-blue rounded-xl font-medium btn-active" onclick="saveWalletName()">
+                    保存
+                </button>
+            `);
+        }
+
+        function saveWalletName() {
+            const name = document.getElementById('wallet-name-input').value;
+            document.getElementById('wallet-name').textContent = name;
+            closeModal();
+            showToast('钱包名称已修改');
+        }
+
+        function setCurrency(currency) {
+            appState.currency = currency;
+            document.querySelectorAll('#page-wallet-manage .grid button').forEach(btn => {
+                btn.classList.remove('bg-primary', 'text-white');
+                btn.classList.add('glass');
+            });
+            event.target.classList.remove('glass');
+            event.target.classList.add('bg-primary', 'text-white');
+            animateTotalBalance();
+            renderAssetList();
+            showToast(`货币单位已切换为 ${currency}`);
+        }
+
+        function setGlobalNetwork() {
+            appState.globalNetwork = document.getElementById('global-network').value;
+            showToast('全局网络已切换');
+        }
+
+        // ==================== 钱包备份 ====================
+        function renderMnemonic() {
+            const container = document.getElementById('mnemonic-grid');
+            if (!container) return;
+            
+            container.innerHTML = mnemonic.map((word, i) => 
+                `<div class="glass rounded-lg p-2 text-center">
+                    <span class="text-xs text-gray-400">${i + 1}.</span>
+                    <span class="font-medium">${word}</span>
+                </div>`
+            ).join('');
+        }
+
+        function verifyMnemonic() {
+            const shuffled = [...mnemonic].sort(() => Math.random() - 0.5);
+            let selected = [];
+            
+            openModal(`
+                <h3 class="text-xl font-bold mb-4 text-center">助记词验证</h3>
+                <p class="text-center text-sm text-gray-400 mb-4">请按顺序点击助记词</p>
+                
+                <div id="verify-selected" class="grid grid-cols-4 gap-2 mb-4 min-h-[50px]">
+                </div>
+                
+                <div id="verify-options" class="grid grid-cols-3 gap-2 mb-4">
+                    ${shuffled.map(word => 
+                        `<button class="p-2 glass rounded-lg text-center btn-active verify-option" onclick="selectMnemonicWord('${word}', this)">
+                            ${word}
+                        </button>`
+                    ).join('')}
+                </div>
+                
+                <div class="flex gap-3">
+                    <button class="flex-1 h-12 glass rounded-xl font-medium btn-active" onclick="resetMnemonicVerify()">
+                        重置
+                    </button>
+                    <button class="flex-1 h-12 gradient-blue rounded-xl font-medium btn-active" onclick="submitMnemonicVerify()">
+                        确认
+                    </button>
+                </div>
+            `);
+        }
+
+        function selectMnemonicWord(word, btn) {
+            const selectedDiv = document.getElementById('verify-selected');
+            btn.classList.add('opacity-50');
+            btn.disabled = true;
+            selectedDiv.innerHTML += `<div class="p-2 gradient-blue rounded-lg text-center text-sm">${word}</div>`;
+        }
+
+        function resetMnemonicVerify() {
+            verifyMnemonic();
+        }
+
+        function submitMnemonicVerify() {
+            closeModal();
+            showToast('助记词验证成功！您的备份有效');
+        }
+
+        function exportPrivateKey() {
+            openModal(`
+                <h3 class="text-xl font-bold mb-4 text-center text-danger">私钥导出</h3>
+                <div class="bg-danger/10 rounded-lg p-3 mb-4">
+                    <p class="text-sm text-danger">⚠️ 警告：任何人获得您的私钥都可以转走您的全部资产！</p>
+                </div>
+                <div class="glass rounded-lg p-3 mb-4">
+                    <p class="text-xs text-gray-400 mb-1">您的私钥</p>
+                    <p class="text-sm break-all font-mono">0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef</p>
+                </div>
+                <button class="w-full h-12 glass rounded-xl font-medium btn-active" onclick="copyPrivateKey()">
+                    <i class="fas fa-copy mr-2"></i>复制私钥
+                </button>
+            `);
+        }
+
+        function copyPrivateKey() {
+            navigator.clipboard.writeText('0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef');
+            closeModal();
+            showToast('私钥已复制，请妥善保管');
+        }
+
+        function exportKeystore() {
+            showToast('Keystore文件已下载');
+        }
+
+        // ==================== 地址簿 ====================
+        function renderAddressBook() {
+            const container = document.getElementById('address-list');
+            if (!container) return;
+            
+            container.innerHTML = addressBook.map(addr => `
+                <div class="glass rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="font-medium">${addr.name}</h4>
+                        <span class="text-xs px-2 py-1 glass rounded-full">${addr.network}</span>
+                    </div>
+                    <p class="text-sm text-gray-400 break-all mb-3">${addr.address}</p>
+                    <div class="flex gap-2">
+                        <button class="flex-1 h-10 glass rounded-lg text-sm btn-active" onclick="copyAddressBookAddress('${addr.address}')">
+                            <i class="fas fa-copy mr-1"></i>复制
+                        </button>
+                        <button class="w-10 h-10 glass rounded-lg btn-active" onclick="editAddress(${addr.id})">
+                            <i class="fas fa-edit text-sm"></i>
+                        </button>
+                        <button class="w-10 h-10 glass rounded-lg btn-active text-danger" onclick="deleteAddress(${addr.id})">
+                            <i class="fas fa-trash text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function copyAddressBookAddress(address) {
+            navigator.clipboard.writeText(address);
+            showToast('地址已复制');
+        }
+
+        function addAddress() {
+            openModal(`
+                <h3 class="text-xl font-bold mb-4 text-center">添加地址</h3>
+                <div class="space-y-3">
+                    <input type="text" placeholder="备注名称" class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none placeholder-gray-500">
+                    <input type="text" placeholder="钱包地址" class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none placeholder-gray-500">
+                    <select class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none">
+                        <option>ETH</option>
+                        <option>BSC</option>
+                        <option>Polygon</option>
+                    </select>
+                </div>
+                <button class="w-full h-12 gradient-blue rounded-xl font-medium btn-active mt-4" onclick="closeModal(); showToast('地址已添加')">
+                    添加
+                </button>
+            `);
+        }
+
+        function editAddress(id) {
+            showToast('编辑功能');
+        }
+
+        function deleteAddress(id) {
+            showToast('删除成功');
+        }
+
+        // ==================== NFT ====================
+        function renderNFTs() {
+            const container = document.getElementById('nft-grid');
+            if (!container) return;
+            
+            container.innerHTML = nfts.map(nft => `
+                <div class="glass rounded-xl overflow-hidden card-hover cursor-pointer" onclick="openNFTDetail(${nft.id})">
+                    <img src="${nft.image}" alt="${nft.name}" class="w-full aspect-square object-cover">
+                    <div class="p-3">
+                        <h4 class="font-medium text-sm truncate">${nft.name}</h4>
+                        <p class="text-xs text-gray-400">${nft.collection}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openNFTDetail(nftId) {
+            const nft = nfts.find(n => n.id === nftId);
+            const content = document.getElementById('nft-detail-content');
+            
+            content.innerHTML = `
+                <div class="glass rounded-xl overflow-hidden mb-4">
+                    <img src="${nft.image}" alt="${nft.name}" class="w-full aspect-square object-cover">
+                </div>
+                
+                <div class="glass rounded-xl p-4 mb-4">
+                    <h3 class="text-xl font-bold mb-1">${nft.name}</h3>
+                    <p class="text-gray-400 mb-4">${nft.collection} #${nft.idInCollection}</p>
+                    
+                    <div class="glass rounded-lg p-3 mb-4">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-400">所有者</span>
+                            <span>${shortAddress(WALLET_ADDRESS)}</span>
+                        </div>
+                    </div>
+                    
+                    <button class="w-full h-12 gradient-blue rounded-xl font-medium btn-active" onclick="sendNFT(${nft.id})">
+                        <i class="fas fa-paper-plane mr-2"></i>发送NFT
+                    </button>
+                </div>
+            `;
+            
+            navigateTo('nft-detail');
+        }
+
+        function sendNFT(nftId) {
+            openModal(`
+                <h3 class="text-xl font-bold mb-4 text-center">发送NFT</h3>
+                <input type="text" placeholder="接收地址" 
+                    class="w-full p-3 glass rounded-lg bg-transparent focus:outline-none placeholder-gray-500 mb-4">
+                <button class="w-full h-12 gradient-blue rounded-xl font-medium btn-active" onclick="closeModal(); showToast('NFT发送成功')">
+                    确认发送
+                </button>
+            `);
+        }
+
+        // ==================== 初始化 ====================
+        function init() {
+            // 渲染所有数据
+            animateTotalBalance();
+            renderAssetList();
+            renderTransactions();
+            renderMarketTicker();
+            renderLoginRecords();
+            renderMnemonic();
+            renderAddressBook();
+            renderNFTs();
+            
+            // 设置底部导航初始状态
+            document.querySelector('[data-page="assets"]').classList.add('text-primary');
+        }
+
+        // 启动应用
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
